@@ -5,6 +5,7 @@
 *.brf
 *.idx
 *.lof
+*.loa
 *.log
 *.lot
 *.nav

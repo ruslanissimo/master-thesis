@@ -1,0 +1,935 @@
+\documentclass[12pt,a4paper,openright,twoside]{report}
+\usepackage[italian, english]{babel}
+
+\usepackage[latin1]{inputenc}
+\usepackage{fancyhdr}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{newlfont}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{latexsym}
+\usepackage{amsthm}
+
+\usepackage{xcolor}
+
+
+\oddsidemargin=30pt \evensidemargin=20pt%impostano i margini
+
+\pagestyle{fancy}\addtolength{\headwidth}{20pt}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection \ #1}{}}
+\rhead[\fancyplain{}{\bfseries\leftmark}]{\fancyplain{}{\bfseries\thepage}}
+\cfoot{}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\linespread{1.3}                        %comando per impostare l'interlinea
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%definisce nuovi comandi
+%
+\begin{document}
+\begin{titlepage}                       %crea un ambiente libero da vincoli
+\begin{center}
+{{\large{\textsc{Alma Mater Studiorum $\cdot$ University of
+Bologna}}}} \rule[0.1cm]{14cm}{0.1mm}
+\rule[0.5cm]{14cm}{0.6mm}
+{\small{\bf DEPARTAMENT OF ELECTRICAL, ELECTRONICS AND INFORMATION ENGINEERING "GUGLIELMO MARCONI"\\
+Master Degree in Automation Engineering }}
+\end{center}
+\vspace{15mm}
+\begin{center}
+{\LARGE{\bf DEVELOPMENT OF A}}\\
+\vspace{3mm}
+{\LARGE{\bf ROBOTIC SYSTEM FOR}}\\
+\vspace{3mm}
+{\LARGE{\bf SWITCHGEAR CABLING}}\\
+\end{center}
+\vspace{40mm}
+\par
+\noindent
+\begin{minipage}[t]{0.47\textwidth}
+{\large{\bf Supervisor:\\
+prof. Gianluca Palli\\
+Co-supervisor:\\
+Kevin Galassi}}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.47\textwidth}\raggedleft
+{\large{\bf Candidate:\\
+Ruslan Shaiakhmetov}}
+\end{minipage}
+\vspace{20mm}
+\begin{center}
+{\large{\bf II session\\%inserire il numero della sessione in cui ci si laurea
+Academic year \\ 2021/2022 }}%inserire l'anno accademico a cui si è iscritti
+\end{center}
+\end{titlepage}
+\pagenumbering{roman}                   %serve per mettere i numeri romani
+\chapter*{Abstract}                 %crea l'introduzione (un capitolo
+                                        %   non numerato)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%imposta l'intestazione di pagina
+\rhead[\fancyplain{}{\bfseries
+ABSTRACT}]{\fancyplain{}{\bfseries\thepage}}
+\lhead[\fancyplain{}{\bfseries\thepage}]{\fancyplain{}{\bfseries
+ABSTRACT}}
+
+\addcontentsline{toc}{chapter}{Abstract}
+Industrial robots are an inalienable part of modern automated production. Typical applications of robots include welding, painting, (dis)assembly, packaging, labeling, palletizing, pick and place and others. Many of that applications includes object manipulation. If the shape and position of the object are known in advance, it is possible to design the trajectory of the robot's end-effector to take and place. Such a strategy is applicable for rigid objects and widely used in the manufacturing field. But flexible (deformable) objects can change their shape and position upon contact with the robot's end-effector or environment. That is the reason why the general approach is unacceptable. It means that the robot can fail to grasp such an object and can't place it in the desired position. This thesis has addressed the problem of cable manipulation by bilateral robotic setup for the industrial manufacturing of electrical switchgear. The considered solution is based on the idea of tensioned cable. If the cable was grasped by the ends and tensioned, it has a line shape. Since the position of the robot's end-effectors known, the position of the cable is known as well. Such an approach is capable to place cable in cable ducts of switchgear. The considered solution has been tested experimentally on a real bilateral robotic setup.
+\\
+
+\textbf{KEYWORDS:} UR5, ROS, DLO, GJK, Deformable Object Manipulation
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%non numera l'ultima pagina sinistra
+\clearpage{\pagestyle{empty}\cleardoublepage}
+\tableofcontents                        %crea l'indice
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%imposta l'intestazione di pagina
+\rhead[\fancyplain{}{\bfseries\leftmark}]{\fancyplain{}{\bfseries\thepage}}
+\lhead[\fancyplain{}{\bfseries\thepage}]{\fancyplain{}{\bfseries
+INDICE}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%non numera l'ultima pagina sinistra
+\clearpage{\pagestyle{empty}\cleardoublepage}
+\listoffigures                          %crea l'elenco delle figure
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%non numera l'ultima pagina sinistra
+\clearpage{\pagestyle{empty}\cleardoublepage}
+\listoftables                           %crea l'elenco delle tabelle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%non numera l'ultima pagina sinistra
+\clearpage{\pagestyle{empty}\cleardoublepage}
+\listofalgorithms
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%non numera l'ultima pagina sinistra
+\clearpage{\pagestyle{empty}\cleardoublepage}
+
+\chapter{Introduction}               
+\lhead[\fancyplain{}{\bfseries\thepage}]{\fancyplain{}{\bfseries\rightmark}}
+\pagenumbering{arabic}  
+
+Historically, robotic manipulations have been performed limited to rigid bodies, due to their property, these materials are marked by expected behavior, simple modeling, high reliability and repeatability. However, exist materials that, given their mechanical properties, they deform during the interaction with the manipulator. This material are the so called 'deformable-object' and there are present in a large variety of application, from microsurgical operations to industrial manufacturing.
+
+
+\section{Problem actuality}
+There are multiple manufacturing industries where the problem of manipulation of deformable objects such as wires, harnesses, ropes, pipes, may arise, an example is the automotive manufacturing. In fact, since the 80s years, the share of electronics cost in total automotive cost increasing exponentially (figure \ref{fig:cost}) \cite{K1} and its estimate that it will make up half of the total cost in the next decade. However, the car cabling is still performed manually due to the difficulties of a robotic manipulator to assemble the harness. This limitation is traduced in higher cost, since a significant share of manual labor increase the total cost and the share of production defects.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=8cm]{img/cost.png}
+    \caption[Share of electronics cost in total automotive cost
+    ]{Share of electronics cost in total automotive cost
+    }\label{fig:cost}
+    \end{center}
+\end{figure}
+
+Another example is the manufacturing of industrial switchgear, where a company involved in this field's I.E.M.A s.r.l. estimates from internal studies conducted that out that on average only 25\% of the actual time dedicated to the wiring of the electrical panels is used to connect the cables, the rest is for the datasheet reading. A robotic system capable of manipulating cables or assisting the human operator during cabling operations can significantly increase productivity. From the analysis of the current wiring method, it was therefore estimated that the adoption of an automatic system could easily reduce wiring times by 40\%. The economical effect is shown in table \ref{tab:effect}.
+
+\begin{table}[h]                        
+    \begin{center}                          
+    \begin{tabular}{|l|c|c|}                  
+    \hline               
+     & 2016 Production & Expected Production \\  
+    \hline                    
+    Annual Production [P/year] & 500 & 833\\      
+    \hline
+    Mean Production time [h] & 231 & 171\\     
+    \hline
+    Mean wiring time [h] & 150 & 90\\     
+    \hline
+    Total wiring time [h] & 75.000 & 75.000\\      
+    \hline
+    Worker cost [\texteuro/h] & 24 & 26\\      
+    \hline
+    Mean wiring cost [\texteuro/P] & 3.600 & 2.340\\       
+    \hline
+    Mean order time [days] & 36 & 26\\       
+    \hline
+    Robotic system price [\texteuro] & 0 & 30.000\\       
+    \hline
+    Revenue [\texteuro] & 7.500.000 & 11.450.000\\       
+    \hline
+    \end{tabular}
+    \caption[Possible economic effect of automatic cabling]{Possible economic effect of automatic cabling}\label{tab:effect}
+    \end{center}
+\end{table}
+
+\section{Review of wiring approaches}  
+The problem of robot manipulation of deformable objects is researching actively right now. The main classification of technologies and approaches required for that is presented in the paper \cite{K2} where the problem of deformable object manipulation is split into four sub-problem: shape recognition, dynamics tracking, learning to predict, and controlling. 
+
+
+For the modelling of the shape of deformable linear objects (DLOs), it is widely adopted the usage of splines' function. The main advantage of splines is that the spline function is differentiable and easier for visual identification. Example of function are the T-spline \cite{K3} and B-spline \cite{K4} and they were successfully used for 3D shape reconstruction. Moreover, several algorithms developed for the 3D reconstruction of splines, such as Ariadne\cite{K5}, Frangi\cite{K6}, Ridge\cite{K7}, and ELSD\cite{K8}, were compared in the paper \cite{K5}. Among the considered algorithms, the better performance was shown by the Ariadne algorithm. The 3D reconstruction of DLO by the Ariadne algorithm was researched in \cite{K9, K10}. The mechanical model that is used for dynamic tracking can be constitutive (FEM, BEM, LEM, e.t.c.), approximated constitutive (active couture, modal analysis), particle-based (mass-spring-damper system, neural network model). Additionally, it is possible to use machine learning technologies and approaches for the learning part. A branch of machine learning is the so-called reinforcement learning \cite{K11, K12}. In reinforcement learning, the need for labeled data is replaced by assigning a reward based on the robot performance. This approach may be used to solve complex and comprehensive tasks (bag manipulation \cite{K13}, tissue manipulation, e.t.c). implying the use of a  neural network for action encoding. For example, \cite{K14} a mechanical model, learning and control parts are embedded within one neural network. Other techniques may be used for simpler problems. E.g., the FEM model with iterative gradient descent method \cite{K15}. 
+
+Concerning the robotic control, learning approaches can be used in motion planning and deformation control. The first approach is classical motion planning with constraints provided by the mechanical model, while the latter consists of enforcing deformable objects to desired mechanical configuration. The cable wiring problem is a particular case of deformable object manipulations. The cable routing problem consist of several stages: visual cable detection \cite{K10, K16,K17,K18,K19,K20,K21}, cable (re-)grasping \cite{K10, K16, K17}, cable inserting \cite{K18, K19, K22}, cable manipulation \cite{K20, K21, K23, K24, K25, K26} (i.e., cable wiring). 
+The investigation of the whole wiring system is not studied widely. However, almost all component of the system was studied in some way. The gripper construction is vague and depends on the task. In the papers linked with (re-)grasping cable task, the use of Tactile-Reactive Gripper technologies are proposed. Other approaches involve a visual gripper feedback \cite{K10, K14} that can be offered by a static camera, either RGB or RGBD or alternatively an eye-in-hand camera mounted on the gripper. The use of a camera system, strongly depends on the cable detection and identification algorithm that is supposed to use.
+
+\section{Problem statement}
+
+In this thesis project, it is investigated the problem of the automatization of switchgear manufacturing. The problem is to place the cable into the switchgear's ducts along the desired path. It couples with some difficulties: unpredictable cable shape, interference with the other wires, and other minor practical issues.
+
+Since the problem requires wide moving capabilities, industrial manipulators (robots) could be used for it. It is proposed to use a bilateral robotic platform (fig. \ref{fig:roboticplatform}). It consists of two UR5 robots and a switchgear in between. The final goal is to implement the software that will manage all movements of the robots to wire the cables in the switchgear.
+It is proposed to consider two types of wiring: single-arm wiring and bilateral wiring.
+
+The main idea of cable manipulation is to keep the cable tensioned. In this case, the cable represents line shape, and it is easy to predict its position. Once one cable's end is attached to the component, the gripper can slide along the cable. In this case, the cable represents two lines' shapes. It is easy to predict both lines' positions. 
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=0.6\textwidth]{img/roboticplatform.png}
+    \caption[Robotic platform]{Robotic platform}\label{fig:roboticplatform}
+    \end{center}
+\end{figure}
+
+Single-arm wiring is considered to have a cable dispenser above the gearbox. One robotic arm is equipped with a screwdriver, and the second arm is equipped with a wiring gripper (shown in the figure \ref{fig:tools}). It is proposed to perform wiring in the way shown in the figure \ref{fig:flowchart1}.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=0.6\textwidth]{img/flowchart1-2.png}
+    \caption[Single arm idea]{Single arm idea}\label{fig:flowchart1}
+    \end{center}
+\end{figure}
+
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/tools.jpg}
+    \caption[Robots tools]{Robots tools}\label{fig:tools}
+    \end{center}
+\end{figure}
+For bilateral wiring, it is proposed to have a cable holder beside the gearbox (shown in the figure \ref{fig:cableholder}). Both robots are equipped with a wiring gripper shown in the figure \ref{fig:tools}. It is proposed to perform wiring in the way shown in the figure \ref{fig:flowchart2}.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/flowchart2-2.png}
+    \caption[Bilateral wiring idea]{Bilateral wiring idea}\label{fig:flowchart2}
+    \end{center}
+\end{figure}
+
+\begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=5cm]{img/holder.png}
+\caption[Cable holder]{Cable holder}\label{fig:cableholder}
+\end{center}
+\end{figure}
+For bilateral wiring, it is not necessary to reach pins, only place the cable close to it. It is proposed to insert the cable into pins and close it by the technicians.
+
+
+\chapter{Robot planning}
+
+Motion planning (a.k.a. path planning or robot planning) is a computational problem to find a sequence of valid configurations to move a robot's end-effector from an origin point to a desired position. This problem needs to take into account several aspects like the robot's kinematic feasibility, robot's singularities, collisions with environment objects or with itself. The correlation between joints position and end-effector position is derived from the robot's kinematic and, while for the forward kinematic it exists only and only one solution (namely, for a joint configuration exist one end-effector position), the problem of inverse kinematic it's not unique. This means that for a given desired position in the cartesian's space there exist multiple joints' configuration. This problem can be solved analytically or numerically. However, with analytical solvers is not necessarily guarantied to have a smooth solution between two adjacent configurations, which can cause instability and therefore iterative solutions to inverse kinematics are required. Moreover, even if the trajectory of robot's end-effector is feasible, it can collide with the environment objects or with itself. The collision detection and collision avoidance techniques are used to solve that kind of problems.
+
+\section{UR5 robot}
+For the activities, it is proposed to use a collaborative robotic arm made by Universal robot, specifically the UR5. The use of collaborative robots implies that no additional safety barrier are required since the robot are equipped with torque sensors capable to stop the robot in case of collision. More specifically, the version of the robot used are the CB and E-series that differ from a mechanical point of view (Table.~\ref{tab:robots})\cite{K36}. 
+\begin{table}[h]                        
+\begin{center}                          
+\begin{tabular}{|r|c|c|c|c|}                  
+\hline               
+UR5 & $\theta$ & $a$ & $d$ & $\alpha$\\  
+\hline                    
+Joint 1 & 0 & 0 & 0.089159 & $\pi/2$\\       
+\hline
+Joint 2 & 0 & -0.425 & 0 & 0\\   
+\hline
+Joint 3 & 0 & -0.39225 & 0 & 0\\   
+\hline
+Joint 4 & 0 & 0 & 0.10915 & $\pi/2$\\   
+\hline
+Joint 5 & 0 & 0 & 0.09465 & $-\pi/2$\\   
+\hline
+Joint 6 & 0 & 0 & 0.0823 & 0\\   
+\hline
+ & & & & \\ 
+\hline
+UR5e & $\theta$ & $a$ & $d$ & $\alpha$\\
+\hline    
+Joint 1 & 0 & 0 & 0.1625 & $\pi/2$\\       
+\hline
+Joint 2 & 0 & -0.425 & 0 & 0\\   
+\hline
+Joint 3 & 0 & -0.3922 & 0 & 0\\   
+\hline
+Joint 4 & 0 & 0 & 0.1333 & $\pi/2$\\   
+\hline
+Joint 5 & 0 & 0 & 0.0997 & $-\pi/2$\\   
+\hline
+Joint 6 & 0 & 0 & 0.0996 & 0\\   
+\hline
+\end{tabular}
+\caption[Denavit-Hartenberg parameters of the robots]{Denavit-Hartenberg parameters of the robots}\label{tab:robots}
+\end{center}
+\end{table}
+
+\subsection{Robot's workspace}
+The workspace of the robot is the physical space that the robot's end-effector can reach. It is described by a sphere, plus an inner cylinder given by the robot's singularity around the base \ref{fig:robotsworkspace} \cite{K37}. It is essential to notice that this workspace represents all reachable points for any orientations. In reality, depending on the end-effector, the spherical workspace can be unreachable for desired orientation of the tool. For example, if the robot's destination point is beyond the spherical workspace, it is certainly unreachable. The Spherical workspace feasibility can be checked as follows:
+\begin{equation} 
+(Base - EE)^T*(Base - EE) < 0.85
+\end{equation}
+where: Base, EE - 3D vectors of robot's base and end-effector.\\
+This kind of check allows us to handle obviously unreachable destinations.\\
+If the destination point is located within the spherical workspace, it is also necessary to check the reachability of the point with respect to tool orientation. A kinematic robot model based on Denavit-Hartenberg parameters can be used for that. The homogeneous transformation matrix based on Denavit-Hartenberg parameters ($DH$) can be written as:
+\begin{equation}
+DH(\theta, a, d, \alpha) = \begin{bmatrix}
+cos(\theta) & -sin(\theta)*cos(\alpha) & sin(\theta)*sin(\alpha) & a*cos(\theta)\\
+sin(\theta) & cos(\theta)*cos(\alpha) & -cos(\theta)*sin(\alpha) & a*sin(\theta)\\
+0 & sin(\alpha) & cos(\alpha) & d\\
+0 & 0 & 0 & 1\\
+\end{bmatrix}    
+\end{equation} 
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/workspace.png}
+    \caption[Robot's workspace]{Robot's workspace}\label{fig:robotsworkspace}
+    \end{center}
+\end{figure}
+
+Consider the global reference frame placed between the robot's bases under the gearbox. Then both robots have an initial shift that can be written as:
+\begin{equation}
+    INIT = \begin{bmatrix}
+    \pm 1 & 0 & 0 & 0\\
+    0 & \pm 1 & 0 & \pm 0.4700\\
+    0 & 0 & 1 & 0\\
+    0 & 0 & 0 & 1\\
+    \end{bmatrix}
+\end{equation}
+The shift can be positive or negative depending on whether the left or right initial shift is necessary. The homogeneous transformation matrix (HTM) for wiring gripper (shown on the figure \ref{fig:tools}) is:
+\begin{equation} 
+    GRIP = \begin{bmatrix}
+    0 & 1 & 0 & 0\\
+    -1 & 0 & 0 & -0.0915\\
+    0 & 0 & 1 & 0.22803\\
+    0 & 0 & 0 & 1\\
+    \end{bmatrix}
+\end{equation}
+Thus, the HTM for the robot can be found by taking corresponding parameters from the table \ref{tab:robots}. The HTM represents the position and orientation of the gripper concerning the global coordinate frame.
+\begin{equation} 
+    \theta = \begin{bmatrix} \theta_1 & \theta_2 & \theta_3 & \theta_4 & \theta_5 & \theta_6\end{bmatrix}
+\end{equation}
+\begin{equation} 
+    HTM(\theta) = INIT*\prod_{j=1}^{6} DH(\theta_j, a_j, d_j, \alpha_j)*GRIP 
+\end{equation}
+Meanwhile, the desired HTM can be computed based on desired position ($p$) and quaternion($q$) of the gripper as:
+\begin{equation}
+    p = \begin{bmatrix} x & y & z \end{bmatrix}
+\end{equation}
+\begin{equation} 
+    q = a+b \mathbf{i}+c \mathbf{j}+d \mathbf{k} 
+\end{equation}
+\begin{equation} 
+HTM'(p,q) = \begin{bmatrix}
+1-2c^2-2d^2 & 2bc-2ad & 2bd+2ac & x\\
+2bc+2ad & 1-2b^2-2d^2 & 2cd-2ab & y\\
+2bd-2ac & 2cd+2ab & 1-2b^2-2c^2 & z\\
+0 & 0 & 0 & 1\\
+\end{bmatrix}
+\end{equation}
+Thus, mathematically speaking, the desired point ($p$) is feasible for desired orientation ($q$) if:
+\begin{equation} \exists \; \theta \; such \; that \; HTM(\theta)=HTM'(p,q) \end{equation}
+\begin{equation} \theta \in \mathbb{R}^6; p \in \mathbb{R}^3; q \in \mathbb{H}\end{equation}
+\subsection{Robot's configurations}
+In some cases, the robot can reach the desired point with desired orientation in many different ways, i.e., in various configurations.
+Kinematically, the robot UR5 has eight different configurations. It is two different solutions for three kinematic groups: 
+\begin{itemize}
+    \item Joint 0 and joint 1, shown on the figure \ref{fig:robotsconfig} upper
+    \item Joint 1, joint 2 and joint 3, shown on the figure \ref{fig:robotsconfig} in the middle
+    \item Joint 4, joint 5 and joint 6, shown on the figure \ref{fig:robotsconfig} lower
+    \end{itemize}
+    \begin{figure}[h]   
+    
+    \begin{center}
+    \includegraphics[width=10cm]{img/ConfigUR5.png}
+    \caption[Robot's configurations]{Robot's configurations (left: basic; middle left: Joint 0 inverted; middle right: Joint 1 inverted: right: Joint 4 inverted;)}\label{fig:robotsconfig}
+    \end{center}
+\end{figure}
+It is important to notice that the robot cannot change its configuration during the wiring because it can tear up the cable or lose it while changing the configuration. Therefore, finding such a configuration feasible for all points of the path is necessary. \\ Let's start by choosing an initial point for configuration analysis. It will be (0, 0, 0.3), because:
+\begin{itemize}
+    \item it has almost the same solutions in joint space for both robots for the same configurations
+    \item all eight configurations are feasible for both arms
+    \item it is collision free point for all configurations for both arms
+    \item the point is almost equidistant from all points of the gearbox
+\end{itemize}
+All joints of the UR5 ranged from $-2\pi$ to $2\pi$, but the limits are never reached for all joints, except the last one. But the last joint is unlimited mechanically; it has a software limit only. The limit for the last joint can be relaxed but not eliminated because the gripper(attached to the robot's last link) has a cable that restricts the rotations. In a worthy case, rotation of the last joint includes $\pi$ to reach an initial point, $2\pi$ for wiring and $\pi/2$ because of specific configuration.  Let's set new limits for the last joint from $-4\pi$ to $4\pi$.
+Let's formalize the problem:
+$C$ - is the set of robot's configurations \\
+$|C| = 2^3 = 8$ - is the size of the set\\
+$C^+$ - is the set of robot's configurations with additional turnings \\
+$|C^+| = 4*2^3 = 32$\\
+
+Consider the wiring path (set of points) in $P = \{p_1, p_2 ... p_n\}$. Where each point is a set of feasible configurations for the path's point $p_i = \{c_{i,1}, c_{i, 2} ... c_{i, k}\} \in C^+$ The wiring of the path is feasible if the intersection of all sets is not empty:
+\begin{equation} \bigcap_{p_i\in P} p_i \neq \emptyset \end{equation}
+Of course, it is possible that for some difficult paths unified configuration  doesn't exist; then, it is possible to split the path into two parts that would be feasible for two different configurations:
+\begin{equation} \exists k: P_1 = [p_1, p_k]: \bigcap_{p_i\in P_1} p_i = C_1 \neq \emptyset\end{equation}
+\begin{equation}  P_2 = [p_{k+1}, p_n]: \bigcap_{p_i\in P_2} p_i = C_2 \neq \emptyset\end{equation}
+\begin{equation} but \; C_1 \cap C_2 = \emptyset \end{equation}
+In this case, it is necessary to release the cable, change the robot's configuration, and grasp it again. This can be done using ARIADNE algorithm that can identify the shape of the cable in a complicated background and find the grasp coordinates. As an alternative, it is possible to change the path by changing the direction of wiring or changing the roles of the robots (primary, secondary). 
+The configuration changing is a non-obvious problem as well because it performs in joint control mode, and some collisions may occur (e.g., with cable holder (figure \ref{fig:cableholder})). Configuration changing procedure can be performed in 3 steps:
+\begin{enumerate}
+    \item Setting $\theta_1$ = -$pi/2$; $\theta_2$ = 0; 
+    \item Setting all joints according to new configuration, keeping joints 1 \& 2
+    \item Setting joints 1 \& 2 according to new configuration
+\end{enumerate}
+
+In this case, all dangerous movements of the links will be far from possible collisions.
+
+
+\subsection{Inverse kinematics}
+
+As introduced, inverse kinematics is the problem of obtaining a joints' configuration that permit to reach a given workspace configuration, in this case, it is necessary to solve the inverse kinematic (IK) problem by keeping the robot's configuration in order to obtain a feasible path between two following points. The IK problem can be solved either analytically or numerically \cite{K38}. One problem related to analytical solvers is that they do not necessarily give locally smooth solutions between two adjacent configurations, which can cause instability if iterative solutions to inverse kinematics are required. A possible numerical solution is the coordinate descent method \cite{K39} from joint 0 to joint 6. Since the previous joint reaches the local minimum, it is impossible to change the robot's configuration by reaching the local minimum of the next joints. As a cost function, it is possible to use the quadratic function. It can be written as:
+\begin{equation} 
+    F(\theta, p, q) = |(HTM(\theta) - HTM'(p,q))^T (HTM(\theta) - HTM'(p,q))| 
+\end{equation}
+In case of an unfeasible point, the cost will stop decreasing, not reaching the tolerance. Since the coordinate descent method iterates coordinates, the limits management is effortless. The step size can be computed dynamically, based on cost value, to converge faster and accurately.
+The overall algorithm \ref{alg:inversekin} shown below.
+\begin{algorithm}
+    \caption{Initial configuration search}\label{alg:inversekin}
+    \begin{algorithmic}
+    \For{\texttt{$ c \in C^+$}}\Comment{Iterate configurations}
+    \For{\texttt{$ p \in P$}}\Comment{Iterate points of the path}
+    \State $\theta \gets armijoRule(c)$
+    \While{$cost(\theta,p) > tol \; AND \; cost \; decreasing$}
+    \State $\alpha = cost(\theta,p)$
+    \For{\texttt{$ j=1:6 $}} \Comment{Iterate joints}
+    \While{$ cost \; decreasing$}
+    \State $\theta_j \gets \theta_j + \alpha \frac{\delta \;cost(\theta,p)}{\delta\theta_j}$
+    \EndWhile
+    \EndFor
+    \EndWhile
+    \EndFor
+    \If{$cost(\theta,p) < tol$}
+    \State $\textbf{return} \; c$
+    \EndIf
+    \EndFor
+    \end{algorithmic}
+\end{algorithm}
+In parallel, it is possible to perform a singularity analysis of the robot based on the Jacobian matrix:
+\begin{equation} 
+    J(\theta) = \begin{bmatrix}
+    \frac{\delta \theta_1}{\delta \dot{x}} & \frac{\delta \theta_2}{\delta \dot{x}} & \frac{\delta \theta_3}{\delta \dot{x}} & \frac{\delta \theta_4}{\delta \dot{x}} & \frac{\delta \theta_5}{\delta \dot{x}} & \frac{\delta \theta_6}{\delta \dot{x}} \\
+    \frac{\delta \theta_1}{\delta \dot{y}} & \frac{\delta \theta_2}{\delta \dot{y}} & \frac{\delta \theta_3}{\delta \dot{y}} & \frac{\delta \theta_4}{\delta \dot{y}} & \frac{\delta \theta_5}{\delta \dot{y}} & \frac{\delta \theta_6}{\delta \dot{y}} \\
+    \frac{\delta \theta_1}{\delta \dot{z}} & \frac{\delta \theta_2}{\delta \dot{z}} & \frac{\delta \theta_3}{\delta \dot{z}} & \frac{\delta \theta_4}{\delta \dot{z}} & \frac{\delta \theta_5}{\delta \dot{z}} & \frac{\delta \theta_6}{\delta \dot{z}} \\
+    
+    \frac{\delta \theta_1}{\delta \omega_x} & \frac{\delta \theta_2}{\delta \omega_x} & \frac{\delta \theta_3}{\delta \omega_x} & \frac{\delta \theta_4}{\delta \omega_x} & \frac{\delta \theta_5}{\delta \omega_x} & \frac{\delta \theta_6}{\delta \omega_x} \\
+    \frac{\delta \theta_1}{\delta \omega_y} & \frac{\delta \theta_2}{\delta \omega_y} & \frac{\delta \theta_3}{\delta \omega_y} & \frac{\delta \theta_4}{\delta \omega_y} & \frac{\delta \theta_5}{\delta \omega_y} & \frac{\delta \theta_6}{\delta \omega_y} \\
+    \frac{\delta \theta_1}{\delta \omega_z} & \frac{\delta \theta_2}{\delta \omega_z} & \frac{\delta \theta_3}{\delta \omega_z} & \frac{\delta \theta_4}{\delta \omega_z} & \frac{\delta \theta_5}{\delta \omega_z} & \frac{\delta \theta_6}{\delta \omega_z} \\
+\end{bmatrix}
+\end{equation}
+The jacobian matrix consists of partial derivatives of joints $\theta$ concerning the end-effector's Cartesian linear and angular velocities. The determinant of the Jacobian's matrix represents proximity to singularity.
+\begin{equation} 
+    det(J(\theta)) \neq 0
+\end{equation} 
+Suppose the determinant of the Jacobian matrix is equal to zero, In that case, it means that the robot loses one degree of freedom (DOF), which is particular critical for the robot with six DOF because it cannot reach the desired position and/or orientation. Moreover, the configurations close to the singularity are dangerous as well. In such configurations, the velocity in joint space becomes significant, ideally infinite, even for small displacement in the workspace. Thus, the Jacobian determinant must be more influential than some experimentally defined value.
+\section{Collision avoidance}
+
+
+\subsection{Review of collision detection methods and robot's shape approximations}
+The collision detection methods can be split into two groups: hardware-based and model-based. The first group uses hardware sensors to detect collisions. E.g., the robot UR5 has joint torque sensors (based on Harmonic gearing) \cite{K27, K28}. Knowing the exact masses and moments of inertia of the links and all joint's mechanical parameters, it is possible to compute the expected joint's torques. If the robot collides, the joint's torque increases explosively concerning expect torques. That kind of signal can trigger emergency stop procedures. The "sensitive skin" sensors can be used also (figure \ref{fig:skin}) \cite{K29}. It can be used directly, without additional computations, that decrease reaction time significantly.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/skin.jpg}
+    \caption[Sensitive skin]{Sensitive skin}\label{fig:skin}
+    \end{center}
+\end{figure}
+The model-based approach uses a geometrical model of the robot. The geometrical model is an approximation of the real shape of the robot. The approximated model can be based on: geometrical primitives(cylinders, spheres, boxes, e.t.c), voxels (3D analog of pixels) or geometrical meshes (point clouds, triangular mesh, e.t.c.).
+The most common geometrical primitive is the spheres. \cite{K30} The geometrical model of the robot construction is based on the robot's kinematic model (figure \ref{fig:Sphericalapproximation}). 
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=5cm]{img/sphericalapproximation.png}
+    \caption[Spherical approximation]{Spherical approximation}\label{fig:Sphericalapproximation}
+    \end{center}
+\end{figure}
+The collision between two spheres can be detected as:
+\begin{equation} (S1-S2)^T*(S1-S2)<R1+R2
+\end{equation}
+where: S1, S2 - are 3D vectors of the centers of two spheres of radiuses R1, R2.\\ 
+The main drawback of spherical approximation is accuracy. The collision boundary surface in joint space for real collisions and collisions based on approximated robot's shape can be completely different, eventually for some feasible robot's positions in joint space approximated model can give false-positive results.
+Alternatively, is possible to use a 3D voxels method. The robot shape can be approximated by small cubes (voxels)\cite{K31}. The smaller voxels, the better approximation. The main advantage of such an approach is comprehensive geometrical capabilities and it can approximate complex shapes (e.g., five-fingered hand, figure \ref{fig:hand}) and other concave or even incoherent bodies (if it is needed). Fig.~\ref{fig:hand}).
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/hand.jpg}
+    \caption[Voxel approximation]{Voxel approximation}\label{fig:hand}
+    \end{center}
+\end{figure}
+The drawback of this method is the computational complexity of collision detection. However, it can be easily parallelized, and GPU is used widely. 
+The third and last approach for collision evaluation is based on mesh usage. It is possible to take some equidistant points on the robot's surface and connect it among themselves, the resultant mesh can precisely describe the robot's shape (Fig.~\ref{fig:robotsmesh}). 
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/Robot's_mesh.png}
+    \caption[Robot's mesh]{Robot's mesh}\label{fig:robotsmesh}
+    \end{center}
+\end{figure}
+The collision detection among meshes (or skew polygons from a geometrical point of view) is a complex problem. It was solved in 1988 \cite{K32}. The original Gilbert-Johnson-Keerthi (GJK) algorithm was restricted to computing the distance between two convex polyhedra, geometrical bodies defined by solely flat faces. In 1990, \cite{K33} enhanced the original algorithm to handle all kinds of convex objects. In 2017 \cite{K34}, the author proposed a new sub-algorithm based on signed volumes that avoided the multiplication of potentially small quantities and achieved a speedup of 15\% to 30\%. 
+To compute the distance, GJK iteratively chooses a simplex within the object and calculates the distance to this simplex \cite{K35}. The simplex set results from the Minkovski sum (or dilation), defined as the sum of two sets of position vectors A and B in Euclidean space is formed by adding each vector in A to each vector in B (figure \ref{fig:minkovski}).
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=5cm]{img/minkovski.png}
+    \caption[Minkovski addition]{Minkovski addition}\label{fig:minkovski}
+    \end{center}
+\end{figure}
+Then, the distance from the origin point to the simplex set equals the distance between A and B. To compute the distance, the algorithm converges to the closest point of the simplex set iteratively, starting from a random point (figure \ref{fig:gjk}). It computes the distance between the closest point and origin as the second-order norm. If the simplex set includes the origin point, then two sets collide. The presented planar algorithm can also be used for spatial cases (for three-dimensional sets). 
+
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/GJK.png}
+    \caption[Four iterations of GJK algorithm]{Four iterations of GJK algorithm}\label{fig:gjk}
+    \end{center}
+\end{figure}
+
+
+\subsection{Collision of the robot with itself}
+The first type of collision considered is the collision of the robot with itself. Even if the robot is trying to reach a kinematically feasible point with no singularity along the path, the robot may still collide with itself, resulting in the robot uncapable to continue the operation. It is proposed to use GJK algorithm to detect collisions with itself. An approximated shape of the robot can be loaded as a Unified Robot Description Format (URDF) which is an .XML based file that contains all necessary information about the robot (e.g., geometrical parameters of the robot's bodies). using The Standard Triangle Language (.STL) filed to approximate the shape of the bodies.
+Since the robot has six bodies, it is necessary to check all combinations of the collisions $C_6^2 = 15$. If all fifteen distances are positive, the robot is not in collision.
+The collision between two robots is a more complex problem, however the GJK algorithm can detect such kind of collision as well. In this case, the GJK algorithm must check all possible combinations of collisions between 6 bodies of 2 robots $C_{12}^2 = 66$, which is 4.4 times more than one arm case. Moreover, collision detection procedure must be called for all key points of the trajectory, since the collision can happen not just on the end-point of the trajectory but also during the motion. 
+The interpolation of the trajectory in joint space generate path deviations along the lines, for this reason the interpolation of the trajectory is done in the workspace, solving the IK problem for every point and check the collisions. Since the coordinate descent method is used for IK problem, the solution for very close point can be founded in few iterations. Since the collision analysis of the trajectory is performing in advance (before execution) the computational complexity is not relevant.
+\subsection{Collision with the gearbox components}
+All components of the gearbox can be modeled as boxes, with all facets parallel to the axis of the global coordinate frame. The first problem is to distinguish points inside and outside the box. Since the box facets are parallel to the axis of the global coordinate frame, the problem becomes trivial. To distinguish the point, the algorithm \ref{alg:distinguish} used is:
+\begin{algorithm}
+    \caption{Distinguish algorithm}\label{alg:distinguish}
+    \begin{algorithmic}
+    \If{$point.x<backSide\; OR \; point.x>frontSide$}
+    \State $\textbf{return} \; pointOut$
+    \EndIf
+    \If{$point.y<leftSide\; OR \; point.y>rightSide$}
+    \State $\textbf{return} \; pointOut$
+    \EndIf
+    \If{$point.z<bottomSide\; OR \; point.z>topSide$}
+    \State $\textbf{return} \; pointOut$
+    \EndIf
+    \State $\textbf{return} \; pointInside$
+    \end{algorithmic}
+\end{algorithm}
+
+
+Once the collision is detected, it still remains the problem of avoiding it. To solve the problem, it is possible to use a spatial version of the 'bug algorithm' to avoid a collision.
+Since we know the motion vector (M), collision point (P) and center of the box (C), it is possible to compute intermediate point (I) of the path:
+\begin{equation} 
+    I = P + \frac{M*(M*(C - P))}{|M*(M*(C - P))|}\cdot length
+\end{equation}
+where: M,P,C,I $\in$ 3D vectors\\
+\begin{algorithm}
+    \caption{Bypass algorithm}\label{alg:bypass}
+    \begin{algorithmic}
+    \State $direction = \frac{M*(M*(C - P))}{|M*(M*(C - P))|}$
+    \State $I \gets P$
+    \While{I is inside the box}
+    \State $I \gets I + direction \cdot step$
+    \EndWhile
+    \end{algorithmic}
+\end{algorithm}
+With $length$ is the distance from collision point to intermediate bypass point; it computes dynamically. The bypass algorithm \ref{alg:bypass} shown.
+
+Sometimes, it is necessary to enter inside the box (e.g., to insert the cable or open the pin gate). It is essential to enter tool-forward. The intermediate point beyond the box can be used to enter from the right side. An insertion pose content position and orientation of the tool. Orientation of the tool presented as a quaternion. It is necessary to compute the motion vector of insertion based on quaternion to find the insertion vector. Based on this intermediate vector point can be founded.
+Starting from reference unit vector $u$, it is possible to rotate it on the quaternion $q$.
+\begin{equation} a+b \mathbf{i}+c \mathbf{j}+d \mathbf{k} = q \in \mathbb{H}\end{equation}
+\begin{equation} \{x, y, z\} = u \in \mathbb{R}^3\end{equation}
+\begin{equation} u' = q*u*q^{-1} \end{equation}
+Then, by increasing the length of the vector $u'$ it is possible to find the closest intermediate point outside the box. The overall algorithm \ref{alg:insert} is shown below.
+\begin{algorithm}
+\caption{Inserting algorithm}\label{alg:insert}
+\begin{algorithmic}
+\State $direction = q*u*q^{-1}$
+\State $I \gets P$  \Comment{P is a point of insertion}
+\While{I is inside the box}
+\State $I \gets I + direction \cdot step$
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+It is essential to notice that the gripper has grooves in two directions to grasp the cable vertically or horizontally. It is necessary to premultiply goal orientation on quaternion representing 90 degrees rotation to switch the orientation from vertical to horizontal. Meanwhile, the quaternion for intermediate point computation must be the original one. Otherwise, the insertion will be failed.
+
+\chapter{Wiring solution}
+The task is to implement the software that will manage all movements of the robots to wire the cables in a switchgear manufacturing application. Since the robot's features and collision avoidance are implicit into the robot's planning entity, it is possible to focus only on the problem of wiring. The motions of the robot's end-effector are planned as the sequence of robot's poses: positions and orientations of end-effector.
+For the purposes, multiple solution were considered: single-arm wiring and bilateral wiring. In the Single arm wiring, only one robotic arm is used, with external aid from a cable dispenser. In the Bilateral wiring instead, both arms are used without external interaction. Wherein bilateral wiring uses the same motion policy as it was in single arm case, for one of the arms. Thus, it is possible to design and debug the motions of the arms separately.
+
+\section{Assumptions and limitations}
+The automatization of this process may result in a complex planning task, thus some simplification or assumptions about the problem have been made to approach the solution. 
+The cables considered share the following characteristic:
+\begin{itemize}
+  \item Dimension up to $0.5mm$
+  \item Be flexible (stranded wire with elastic shell)
+  \item Be mechanically anisotropic and consistent.
+  \item Have a length approximately equal to the desired path.
+  \item Have a cable lugs.
+\end{itemize}
+The gearbox must have almost empty cable ducts to avoid tangles of wires. 
+
+
+\section{End-effector's orientation}
+The wiring part starts from the key points of the cable's path (P). The first problem is how to compute the orientation of the tool along the path. The tool should be oriented so that the cable can freely slide via a closed gripper. Thus, mathematically speaking, the gripper groove must be parallel to the motion vector (M).
+\begin{equation} \{P_1, P_2, ... P_n\} = P \in \mathbb{R}^n\end{equation}
+where n - number of points in the path
+\begin{equation} \forall i \in \{2,n\}: M_i = P_i - P_{i-1} \end{equation}
+It is impossible to compute the resulting quaternion directly, but it is convenient to calculate Euler angles and transform them into the quaternion. Since the reference unit vector is oriented upside-down, let's reverse the tool by setting the Pitch angle equal to $\pi$. Then the Yaw angle depends on the path points as:
+\begin{equation} Yaw = atan2(M.y, M.x)\end{equation}
+where: atan2 - is a tangential function without the gap at 0 radians.
+Since, the Euler angles are known it is possible to get quaternion as:
+\begin{equation} a+b \mathbf{i}+c \mathbf{j}+d \mathbf{k} = q \in \mathbb{H}\end{equation}
+\begin{equation} a = cos\left(\frac{Roll}{2}\right) \cdot cos\left(\frac{Pitch}{2}\right) \cdot cos\left(\frac{Yaw}{2}\right)\end{equation}\[ \hspace*{2cm}+ sin\left(\frac{Roll}{2}\right) \cdot sin\left(\frac{Pitch}{2}\right) \cdot sin\left(\frac{Yaw}{2}\right) \]
+\begin{equation} b = sin\left(\frac{Roll}{2}\right) \cdot cos\left(\frac{Pitch}{2}\right) \cdot cos\left(\frac{Yaw}{2}\right)\end{equation}\[ \hspace*{2cm}- cos\left(\frac{Roll}{2}\right) \cdot sin\left(\frac{Pitch}{2}\right) \cdot sin\left(\frac{Yaw}{2}\right) \]
+\begin{equation} c = cos\left(\frac{Roll}{2}\right) \cdot sin\left(\frac{Pitch}{2}\right) \cdot cos\left(\frac{Yaw}{2}\right)\end{equation}\[ \hspace*{2cm}+ sin\left(\frac{Roll}{2}\right) \cdot cos\left(\frac{Pitch}{2}\right) \cdot sin\left(\frac{Yaw}{2}\right) \]
+\begin{equation} d = cos\left(\frac{Roll}{2}\right) \cdot cos\left(\frac{Pitch}{2}\right) \cdot sin\left(\frac{Yaw}{2}\right)\end{equation}\[ \hspace*{2cm}- sin\left(\frac{Roll}{2}\right) \cdot sin\left(\frac{Pitch}{2}\right) \cdot cos\left(\frac{Yaw}{2}\right) \]
+Taking into account the Euler angles computation:
+\begin{equation} q = - sin\left(\frac{atan2(M.y, M.x)}{2}\right) \mathbf{i}+cos\left(\frac{atan2(M.y, M.x)}{2}\right) \mathbf{j}\end{equation}
+The path length $l$ can be computed as:
+\begin{equation} l = \sum_{i=2}^n |P_i-P_{i-1}| \end{equation}
+The total angle of rotation $\alpha$ along the path can be computed as:
+\begin{equation} 
+    \alpha = \sum_{i=3}^n atan2(M_i.y, M_i.x)-atan2(M_{i-1}.y, M_{i-1}.x) 
+\end{equation}
+The positive $\alpha$ means the path is counterclockwise, and the negative $\alpha$ means the clockwise. The absolute value of $\alpha$ allows us to check the limits of joint 6 to check the feasibility of the path.
+
+\section{Single arm wiring}
+The main concept of wiring is cable sliding through the gripper's groove. Starting after the initial insertion, the gripper can slide along the cable to control the position of the cable inside the duct. As it has been observed, the main problem is duct's wall overcoming. Since it is possible to approximate the duct's shape by the collision box, it is possible to compute the intermediate point $A$ above the next path's key-point (figure \ref{fig:wallovercoming}) based on insertion algorithm \ref{alg:insert}. 
+For the wiring, three alternatives solution were designed: 
+\begin{itemize}
+    \item Direct wiring (duct walls has an elasticity and gripper can overcome it with the force)
+    \item Wiring with wall overcoming (figure \ref{fig:wallovercoming})
+    \item Wiring with overcoming for all key-points (it might be useful to avoid cable trapping).
+\end{itemize}
+
+The feasibility and reliability will be tested at experimental stage.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/wallovercoming.png}
+    \caption[Wall overcoming]{Wall overcoming (cross-sectional view)}\label{fig:wallovercoming}
+    \end{center}
+\end{figure}
+
+\section{Bilateral wiring}
+For the bilateral wiring, both arms must perform all movements simultaneously. The arms have two roles: primary and secondary. The primary's role is to perform the wiring inside the switchgear's ducts, while the secondary's robot will assist the primary in this operation. In fact, if the secondary robot keeps the cable aligned with the primary motion vector, the friction forces of the gripper are minimal during the cable sliding. Based on wall overcoming (figure \ref{fig:wallovercoming}), motion vector $P_1A$ can be used to compute point $S$ as:
+\begin{equation} 
+    S = P_1+\frac{A-P_1}{|A-P_1|}\, l 
+\end{equation}
+where: $l$ - is the length of the cable
+Since the length of free cable is decreasing, it is necessary to monitor the length of the cable. The overall bilateral wiring algorithm \ref{alg:bilateralwiring} is shown below.
+\begin{algorithm}
+    \caption{Bilateral Wiring}\label{alg:bilateralwiring}
+    \begin{algorithmic}
+    \State $l = computeLength(P)$
+    \For{$P_i \; in \; \{P_2, P_3, ... P_n\} \in P$} \Comment{iterate points of the path}
+    \State $A = abovePoint(P_i)$
+    \State $primary.moveTo(A)$
+    \State $primary.moveTo(P_i)$
+    \State $rest = l-\sum_{P_j = P_2}^{P_i} |P_j-P_{j-1}|$ 
+    \State $S = P_{i-1}+\frac{A-P_{i-1}}{|A-P_{i-1}|}\cdot rest$
+    \State $secondary.moveTo(S)$
+    \EndFor
+    \end{algorithmic}
+\end{algorithm}\\
+Alternatively, the secondary robot can be used to keep the cable tensioned while the primary robot is executing the trajectory. (figure \ref{fig:alternativebilateral}). This approach will increase the angle of friction in the gripper groove. On the other side, it increases the movement capabilities of the system and prevents possible collisions, moreover if the cable is tensioned it can be treated as a rigid object and it is possible to predict the expected position of it. The secondary point (S) can be founded as:
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/alternativebilateral.png}
+    \caption[Alternative bilateral wiring]{Alternative bilateral wiring (cross-sectional view)}\label{fig:alternativebilateral}
+    \end{center}
+\end{figure}
+
+\begin{equation} T = P_2-\frac{P_2}{|P_2|}\, r\end{equation}
+\begin{equation} elev = \sqrt{(l-|P_2-P_1|)^2-r^2}\end{equation}
+\begin{equation} S = T+elev*\textbf{k}\end{equation}
+
+where: T - auxiliary vector that keep safe distance $r$ between end-effectors\\
+\hspace*{1.25cm} $elev$ - elevation, to keep cable tensioned\\
+\hspace*{1.25cm} $\textbf{k}$ - unit vector of orthonormal basis\\
+The overall algorithm of alternative bilateral wiring \ref{alg:alternativebilateral} shown below.
+
+
+\begin{algorithm}
+    \caption{Alternative bilateral wiring}\label{alg:alternativebilateral}
+    \begin{algorithmic}
+    \State $l = computeLength(P)$
+    \For{$P_i \; in \; \{P_2, P_3, ... P_n\} \in P$} \Comment{iterate points of the path}
+    \State $A = abovePoint(P_i)$
+    \State $primary.moveTo(A)$
+    \State $primary.moveTo(P_i)$
+    \State $rest = l-\sum_{P_j = P_2}^{P_i} |P_j-P_{j-1}|$ 
+    \State $elev = \sqrt{(l-|P_2-P_1|)^2-r^2}$
+    \State $S = P_2-\frac{P_2}{|P_2|}\cdot r+elev\cdot\textbf{k}$
+    \State $secondary.moveTo(S)$
+    \EndFor
+    \end{algorithmic}
+\end{algorithm}
+
+
+\chapter{Software description}
+
+For the high-level control of the robot motions, it has been used an already existing control named Move-RT. This control provides an interface to control the robot in the cartesian workspace or joint space in real-time based on move-it. It has hierarchical structure and modular controller in which several tasks with different priorities, such as safety, robot limitations, collision avoidance, end-effector position and power consumption, can be considered simultaneously, guaranteeing the satisfaction of the higher priority ones. 
+The remodel database is used to get all the necessary information about the gearbox components, cables and paths. It used Excel tables generated from Rittal EPlan software (i.e. The most common software used for switchgear design), including a 3D model of the components and generated wiring path. This package was internally developed within the remodel project.
+All those frameworks are packages based robotic operating systems (ROS). ROS packages can be implemented either in C++ or Python language.
+\begin{itemize}
+    \item Python is more intuitive than C++
+    \item Python is faster to develop than C++
+    \item Python has embedded garbage collector, but C++ doesn't
+    \item C++ is statically typed language, while Python is dynamically typed (source of implicit bugs)
+    \item C++ has faster execution than Python (critical for real-time system)
+    \item C++ compiled, while Python is interpreted (source of run-time errors with unknown conditions of appears)
+\end{itemize}
+
+Thus, for the software implementation, C++ has been preferred to python.
+
+\section{Robotic operation system}
+ROS is an open-source robotics middleware suite. Although it's name, ROS is not an operating system (OS) but a set of software frameworks for robot software development, it provides services designed for a heterogeneous computer cluster such as hardware abstraction, low-level device control, implementation of commonly used functionality, message-passing between processes, and package management. The key idea of ROS is that it is a distributed framework of processes that run concurrently; each process, called a node, is meant to work independently of each other and represents a different module. The nodes can share information through communication primitives: topics, services, and actions.
+The topic is the communication channel between two nodes. The publisher node can publish a message, and the master node stores it. The subscriber node can address the topic, and the master will send him the stored message. The message structure can be either one of the default structures (float message, string message, e.t.c.) or a user-defined structure. 
+The service is another communication channel similar to the HTTP protocol in the principle of operation. It is the request-response message which is exchanged between two nodes. The client node requests data by sending a request message with the request's parameters. The server node creates a response message based on requested parameters and sends it to the client. 
+The action is the specific communication channel that is similar to the services but focuses on hardware actions (movements, manipulations, e.t.c.). The client node requests some action by sending a request message with action parameters. The server node executes the received action and sends messages with the execution progress. Once the action is completed, the server node sends a response message to the client.
+
+\section{General structure}
+The full functionality can be implemented as the ROS package. This package must interconnect with all other packages to get the robot's required information and control motions. The overall scheme is shown in the figure \ref{fig:genstruct}.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/genstructure.png}
+    \caption[General external structure]{General external structure}\label{fig:genstruct}
+    \end{center}
+\end{figure}
+
+It is proposed to use the FlexBe package as a human-machine interface \cite{K40}. FlexBE helps to create complex robot behaviors without manually coding them thanks to a \textit{drag-and-drop} editor of the system's state machine.
+As it is possible to see from figure \ref{fig:genstruct}, the package has multiple interconnections and different interfaces. It is convenient to develop a specific library (\textit{client.h} on fig. \ref{fig:genstructint}) of service/action clients. A specific library for geometrical operation (e.g. quaternion multiplication it has also been implemented (\textit{geometry.h} on fig.\ref{fig:genstructint}). The third library (\textit{client.h} on fig. \ref{fig:genstructint}) is necessary for dispatching bilateral system: synchronization, wiring algorithms, e.t.c. 
+In the figure \ref{fig:genstructint} it is possible to see the particular node "ActionServer" (powered by libraries) that contains ROS action server to execute the robot's motions, wiring algorithms. The FlexBe behavior is a finite state machine that content that FlexBe states. The other nodes can be alternately called from the command line.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/genstructint.png}
+    \caption[General internal structure]{General internal structure}\label{fig:genstructint}
+    \end{center}
+\end{figure}
+
+\section{Client library}
+Let's generalize all clients into one virtual class Client. The virtual class cannot generate the object of the class; it just contains all general features inherent to all clients in this project. Starting from that, it is possible to inherit new classes: TaskParam (manipulator parameters control), Arm (manipulator control), and Database (data exchange). In the figure \ref{fig:clientuml} it is possible to see the UML diagram of the library. 
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/clientuml.png}
+    \caption[Client library UML diagram]{Client library UML diagram}\label{fig:clientuml}
+    \end{center}
+\end{figure}
+
+The database class is designed to request wiring data from the database and handle the received data (origin, destination points, wiring path, pins position and orientation). The TaskParam class control bi-stable parameters (joint/position control, Emergency stop, e.t.c.).
+The Arm class control robot's movement either in joint space or in a workspace. Hence, it has two corresponding clients and can work in joint control or position control. In addition, it is possible to release the robot control to the other programs (for visual cable insertion or visual cable grasping). The main functionality of the class is setting the destination point and reaching it, including all safety constraints (execution monitoring, timeout, prior goal feasibility, e.t.c.).
+As it is possible to see, it contains geometrical objects (quaternions, vectors, e.t.c.) described in the geometrical library.
+
+\section{Geometrical library}
+Libraries as Eigen provides wide capabilities for matrix computations and vector algebra for quaternions and tensors, however it does not provide specific operations like quaternion generation based on 3 points or quaternion generation based on two points and a direction vector. A strong interconnection for Area class and Vector is required that will be much harder to implement based on the Eigen library. The inheritance of the vector3d class from Eigen might solve the problem, but because of "private" access modifications, matrix data is still blocked for child classes. The core concept of the geometry library is a three-dimensional vector. It can represent both points and vectors. The operators overloading allow us to implement all mathematical operations (vector/scalar multiplication, normalization, summation, subtraction, e.t.c.) intuitively. The main difference from the Eigen library is the "protected" access modificator for data. It provides data access for child classes, but not in public.
+The quaternion class inherits the vector's class. The mathematical operators are effortless to implement based on inherited ones. The three types of quaternion initialization were implemented. The Area class inherits the vector's class as well. If the vector is $\mathbb{R}^3$, then Area is $\mathbb{R}^6$. Or just the composition of two vectors: point of the center and size vector. In the figure \ref{fig:geouml}.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/geouml.png}
+    \caption[Geometry library UML diagram]{Geometry library UML diagram}\label{fig:geouml}
+    \end{center}
+\end{figure}
+
+\section{Dispatcher library}
+The dispatcher library contains the dispatcher class which store information about collision areas (areas around gearbox components) and auxiliary areas. Unlike collision areas (which have prohibitive nature), the auxiliary area has permissive nature. It is possible to restrict the workspace by the area above the gearbox and set auxiliary areas for calibration, tool changing or other purposes (figure \ref{fig:auxareas}). 
+The advantage of this approach is a simple collision avoidance policy and a simpler definition of such an area (instead of five collision areas). The area is a convex set, meaning that all the lines linking two points of the area are always inside the area. Therefore, if the auxiliary area has a common surface with the main area, it is possible to reach any point inside the auxiliary area with the intermediate point belonging to the common surface without collisions.
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/auxareas.png}
+    \caption[An example of auxiliary areas]{An example of auxiliary areas}\label{fig:auxareas}
+    \end{center}
+\end{figure}
+Then, the robot's navigation from one point to another becomes nontrivial. The point-to-point navigation algorithm \ref{alg:navigation} within one area is coupled with the collision issues: enter, leaving, bypassing. Since the nested auxiliary areas are prohibited, the area structure has a star structure. The workspace navigation algorithm \ref{alg:worknavigation} includes point-to-point algorithm within one area and area-to-area transferring algorithm.
+Let's introduce a finite state machine (FSM) to arbitrate the movements of the two robots (figure \ref{fig:fsm}). The idle state means that the robot has reached the previous goal and waiting for a new one. The moving state means that the robot received a new goal and moved to it. Assume that one robot is moving while the other robot is going to execute an intersected path. The robot switches to the waiting state. At that state, the robot is waiting for the opportunity to complete the path. If the interfering robot is idle, it can move away from the path of another robot. The tool acting state is used for keeping the robot in the desired position (to inform the dispatcher that the robot is busy at that point).
+The synchronized moving is a special state of the whole system; at that state, the dispatcher controls both points reaching and simultaneously executing both robots. Both robots must be ready to execute the trajectory, and the trajectory must be feasible for synchronized execution. In this case, only the synchronized motion is activating.
+\begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=10cm]{img/fsm.png}
+\caption[FSM of robots states]{FSM of robots states}\label{fig:fsm}
+\end{center}
+\end{figure}
+\begin{algorithm}
+\caption{Point-to-point(p2p) navigation}\label{alg:navigation}
+\begin{algorithmic}
+\State $O,D,C\;-\;points$ \Comment{Origin, destination and current}
+\State $P\;-\;path$
+\State $C \gets O$
+\State $P.push(C)$
+\If{$O \in collision\;area$} \Comment{Leave collision area for origin}
+\State $C \gets abovePoint(O)$
+\State $P.push(C)$
+\EndIf
+\If{$D \in collision\;area$} \Comment{Leave collision area for destination}
+\State $last \gets D$
+\State $D \gets abovePoint(D)$
+\EndIf
+\While{$C \neq D$}
+\State $line \gets interpolate(C, D)$ \Comment{from current point to destination}
+\For{$t\in line$}
+\If{$t \in collision\;area$} \Comment{If robot collide along the path}
+\State $C \gets bypass(t)$
+\State $P.push(C)$
+\State $\textbf{break}$
+\EndIf
+\EndFor
+\State$C \gets D$
+\EndWhile
+\If{$\exists \;last$}
+\State $P.push(last)$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+\begin{algorithm}
+\caption{Workspace navigation}\label{alg:worknavigation}
+\begin{algorithmic}
+\State $O,D\;-\;points$ \Comment{Origin and destination points}
+\State $P\;-\;path$
+\If{$O \not\in main\;area$}
+\State $C \gets entry\_point(O)$
+\State $P.push(p2p(O,C))$ \Comment{p2p from origin to entry point}
+\State $O \gets C$
+\EndIf
+\If{$D \not\in main\;area$}
+\State $C \gets entry\_point(D)$
+\State $P.push(p2p(O,C))$ \Comment{p2p within main area}
+\State $O \gets C$
+\EndIf
+\State $P.push(p2p(O,D))$ \Comment{p2p from entry point to destination}
+\end{algorithmic}
+\end{algorithm}
+\section{Bilateral configuration feasibility}
+The point reachability complicated by several problems:
+\begin{itemize}
+    \item Kinematic feasibility (Kinematic analysis)
+    \item Singularities (Jacobian analysis)
+    \item Collisions with itself (GJK collision analysis)
+    \item Collisions with the other robot (GJK collision analysis)
+\end{itemize}
+Both kinematic and Jacobian analysis require matrix computations. The GJK algorithm is based on the STL file, and it is a separated module (just a Boolean returning function with both robots' joint positions input), it can be implemented in MATLAB language that has native matrix computation support and implements the GJK algorithm (in Robotics System Toolbox \cite{K41}). Moreover, the Coder add-on can translate MATLAB code in C++ \cite{K42}.
+The generated code is more difficult to debug, for this reason the MATLAB code must be entirely bug-free before code generation. The generated code is fully bug-free if it repeats MATLAB code behavior exactly. Therefore, it requires two types of testing: unit testing of MATLAB code and comparison testing of generated code (figure \ref{fig:matlab}). 
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/Matlab.png}
+    \caption[Code generation and testing structure]{Code generation and testing structure}\label{fig:matlab}
+    \end{center}
+\end{figure}
+The MEX function interfaces MATLAB (or Octave) language and C/C++(or FORTRAN). It is generated by the MATLAB Coder add-on individually for every generated function. The MEX function provides us MATLAB interface for generating C++ code. It allows us to perform comparison testing. Once both testings are passed, the generated code can be embedded into the ROS package.
+
+\chapter{Testing}
+Software testing is a process of research, and testing of a software product, aimed at verifying the correspondence between the actual behavior of the program and its expected behavior on a finite set of tests selected in a certain way \cite{K43}. It is an essential part of the project because since it is hardware-oriented software, an inappropriate use of the robot may result in failure and break down of the hardware.
+The comprehensive testing allows us to exclude a significant part of the code from debugging research (if 80\% of the code was tested, the bug could be in the rest 20\% only). 
+The proposed structure of the project testing consists of two parts: software automatic testing (in simulation) and experimental testing(in reality).
+
+\section{Software automatic testing}
+The main advantage of such kind of testing is the comprehensive capabilities of testing. It is possible to simulate any situation and measure such parameters of execution that are hard (or impossible) to measure in reality. The automatic testing consists of unit tests, integration tests and system tests.
+Unit testing aims to verify that each unit behaves in an intended manner\cite{K43}. Testing modules are understood as functions, classes or other smallest program entities. The testing frameworks are used to simplify the testing process. The Google C++ Testing Framework (a.k.a Google Test) was used for testing \cite{K44}. It was chosen because of its compatibility with the ROS build system - Catkin.
+The test coverage is a percentage measure of the degree to which the source code of a program is executed when a particular test suite is run. The test coverage of the unit tests is shown in table \ref{tab:unit}. The unit tests for the Client library are irrelevant because it is just the facades (from a software patterns point of view). The integration tests are vital for the Client library. 
+Integration testing aims to find defects in the interfaces and invariants between interacting entities in a system or a product. Invariants are substrates that should be unchanged by the interaction between two entities. This is also called testing coexistence. The problem of integration testing is the necessity of hardware for interface testing. However, the interface can be simulated, e.g., in ROS Gazebo.
+The Gazebo is an open-source 3D robotics simulator \cite{K45}. It integrated the ODE physics engine, OpenGL rendering, and support code for sensor simulation and actuator control. The validated model of the UR5 robot was provided by the manufacturer and could be used for comprehensive testing. The Google test framework is inappropriate for integration tests, instead RosTest framework could be used for the purpose. It is an extension of roslaunch tool based on Google test primitives, and it is capable of performing integration and system testing with the Gazebo simulator. The test coverage of the integration tests is shown in table \ref{tab:unit}.
+System testing is conducted on a complete integrated system to evaluate its compliance with specified requirements. The RosTest framework with the Gazebo simulator can simulate the whole system, except for the cable's behavior. In fact, a cable simulation would have required a specific simulation for deformable object, which is an open research topic.
+However, system tests are essential for testing even without a cable model. The system test coverage is shown in table \ref{tab:unit}.
+\begin{table}[h]                        
+    \begin{center}                          
+    \begin{tabular}{|l|c|c|c|c|}                  
+    \hline               
+    Module & Unit, \% & Integration, \% & System, \% & \textbf{Overall, \%}\\  
+    \hline                    
+    Client::TaskParam & - & 100\% & 100\% & 100\%\\      
+    \hline
+    Client::Arm & - & 76\% & 92\% & 98\%\\     
+    \hline
+    Client::Database & - & 32\% & 98\% & 100\%\\     
+    \hline
+    Geo::Vector & 87\% & 85\% & 92\% & 100\%\\      
+    \hline
+    Geo::Quaternion & 81\% & 81\% & 81\% & 100\%\\      
+    \hline
+    Geo::Area & 73\% & 100\% & 100\% & 100\%\\       
+    \hline
+    Client::Dispatcher & - & 65\% & 92\% & 92\%\\       
+    \hline
+    \textbf{In total} & 34\% & 77\% & 94\% & 99\%\\       
+    \hline
+    \end{tabular}
+    \caption[The test coverage]{The test coverage}\label{tab:unit}
+    \end{center}
+\end{table}
+
+\section{Experimental testing}
+The structure of experimental testing is incremental. It is proposed to start from basic experiments, detect problems and upgrade the code. Increasing test complexity step by step makes it possible to reach the required behavior. 
+The first experiment is proposed to test single-arm wiring. The first problem occurs with the cable insertion. The cable is not able to fix in the wall of the duct, as it was expected. It is sliding and leaves the desired position. It is proposed to use anchors for the cable ends (figure \ref{fig:anchors} (left)). In production, the role of anchor can play the cable marker (figure \ref{fig:anchors} (right)).
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/anchor.png}
+    \caption[Cable anchors]{Cable anchors (left: experimental; right: in production)}\label{fig:anchors}
+    \end{center}
+\end{figure}
+In addition, the experiments showed strong sensitivity to any mismatches and uncertainties. E.g., if the insertion position is chosen not in front of the wall gap but closely, it can be failed (figure \ref{fig:insertion} (middle)). 
+\begin{figure}[h]                   
+    \begin{center}
+    \includegraphics[width=10cm]{img/insertion.png}
+    \caption[Cable insertion]{Cable insertion (left: before insertion; middle: failed; right: successful)}\label{fig:insertion}
+    \end{center}
+\end{figure}
+The possible solution could be to add visual localization before insertion. It is a common approach widely used in related papers \cite{K18, K19, K22}. However, it is not part of that project.
+
+The second experiment proposed bilateral test wiring.
+It highlighted the problem of cable winding around the wiring tool.
+The problem occurs because of the cable configuration. The cable supply must be performed from the side of path rotation (see Section 2.4 for the total angle of rotation $\alpha$ along the path). For positive $\alpha$, the cable supply must be from the clockwise side. For the negative $\alpha$,  from the counterclockwise side. Otherwise, the wiring tool winds the cable, the friction force increases and the cable leaves the gripper.
+The Institute of Manufacturing and Automation in Fraunhofer solved the same problem. Before cable wiring, the pre-routing procedure is performed. The pre-routing approach is positioning cable ends above the origin and destination points of the path. Because of this, the cable configuration corresponds to the rotation angle $\alpha$. However, performing the pre-routing procedure for every path is not necessary. The problem is that the cable could be very long, and the robot's position for pre-routing could be unfeasible. The cable configuration changing procedure (figure \ref{fig:cableconf}) was designed to solve that problem. 
+\begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=10cm]{img/cableconf.png}
+\caption[Cable configuration changing procedure]{Cable configuration changing procedure (left: counterclockwise; middle: intermediate; right: clockwise)}\label{fig:cableconf}
+\end{center}
+\end{figure}
+
+The idea of the procedure is to place both robots so that the cable configuration corresponds to the $\alpha$ angle of the path. The cable must be untensioned along the procedure; otherwise, the wiring tool winds the cable.
+The other problem occurs because of wall duct elasticity (figure \ref{fig:elastic}). Because of that, the real path becomes shorter than expected, and the rest of the cable becomes untensioned. The position of untensioned cable is unpredictable, and the cable can get stuck everywhere and leave the gripper. The longer the wiring path, the more acute this problem becomes. The possible solution is to consider this effect for cable length monitoring. Knowing that the real cable length is equal to the theoretical one if the whole cable is not wired yet. And the fact that the maximum uncertainty would be for the last point of the path. The physical nature of the phenomena is deformation (Hooke's law), which is linear. 
+\begin{equation} rest_t = l-\sum_{P_j = P_2}^{P_i} |P_j-P_{j-1}| \end{equation}
+\begin{equation} rest_r = rest_t + C(l-rest_t) = C\cdot l- (C-1)\cdot \sum_{P_j = P_2}^{P_i} |P_j-P_{j-1}|\end{equation}
+where: $rest_r, rest_t$ - real and theoretical unwired part of the cable;\\
+\hspace*{1.25cm}$C$ - experimental constant (depend of Euler constant of duct's plastic);\\
+\hspace*{1.25cm}$l$ - theoretical length of the path;\\
+\hspace*{1.25cm}$P_i$ - last reached point of the path;
+\begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=10cm]{img/elastic.png}
+\caption[Duct elasticity]{Duct elasticity (left: free duct; right: deformed)}\label{fig:elastic}
+\end{center}
+\end{figure}
+The third experiment was complicated by other cables inside the ducts (figure \ref{fig:noise}). 
+\begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=10cm]{img/noise.png}
+\caption[The interference cables]{The interference cables}\label{fig:noise}
+\end{center}
+\end{figure}
+The wiring algorithm without intermediate above points (see Section 2.4.3, point A) shows jamming in the other cables. However, the algorithm with intermediate points A for all path points successfully avoids such jamming.
+\section{Trilateral system virtual experiment}
+The bilateral system can be extended to the trilateral system. It require changing of the simulated setup, model for collisions and control system. The control system can be extended easily, because of modular design. Dispatcher class for trilateral system inherited from bilateral one. \begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=10cm]{img/dispuml.png}
+\caption[Dispatcher library UML diagram]{Dispatcher library UML diagram}\label{fig:dispuml}
+\end{center}
+\end{figure}
+In the figure \ref{fig:dispuml} it is possible to see the UML dialgram of dispatcher library. The other code is the same. Except the node code, it must have additional client for middle robot. The extended simulated setup is shown in figure \ref{fig:trilateral}.
+The while cable wiring procedure is performing at this experiment: 
+\begin{enumerate}
+    \item Grasp the cable
+    \item Insert one end to the origin pin
+    \item Wire the cable
+    \item Insert other end to the destination pin
+\end{enumerate}
+\begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=10cm]{img/trilateral.png}
+\caption[Trilateral setup]{Trilateral setup}\label{fig:trilateral}
+\end{center}
+\end{figure}
+The grasping procedure is the same as it was previously. Then one cable end must be inserted into the origin pin. The origin pin gate is opening by an automatic screwdriver. The screwdriver tool is equipped with a spring to generate a preload force to guarantee the successful screwing, for this reason it is necessary to shift the point deeper to the component until the preload is sensed by the robot end-effector. The robot with the screwdriver tool perform inserting procedure (figure \ref{fig:origininsert}). It occupied position above the target point and insert screwdriver tool-forwardly. The robot with the gripper performing collision avoidance maneuvers (if it is necessary) and insertion procedure.
+\begin{figure}[h]                   
+\begin{center}
+\includegraphics[width=10cm]{img/origininsertion.png}
+\caption[Origin insertion example]{Origin insertion example (left: simulated; right: real)}\label{fig:origininsert}
+\end{center}
+\end{figure}
+Then, both robots are performing wiring procedure and final insertion. An experiment was done successfully.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%non numera l'ultima pagina sinistra
+\clearpage{\pagestyle{empty}\cleardoublepage}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%per fare le conclusioni
+\chapter*{Conclusion}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%imposta l'intestazione di pagina
+\rhead[\fancyplain{}{\bfseries
+CONCLUSION}]{\fancyplain{}{\bfseries\thepage}}
+\lhead[\fancyplain{}{\bfseries\thepage}]{\fancyplain{}{\bfseries
+CONCLUSION}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%aggiunge la voce Conclusioni
+                                        %   nell'indice
+                                        
+\addcontentsline{toc}{chapter}{Conclusion} 
+In this thesis, an automatic cabling software for electrical switchgear has been developed. It was tested both automatically in simulation and experimentally in reality. The automated tests included unit tests, integration tests and system tests. The experimental tests consisted of a single arm wiring test, bilateral wiring test, bilateral wiring test with the interferences, and sequential bilateral wiring test.\\
+During the experimental phases some practical problems encountered, in particular the elasticity of the ducts, cable sliding in the duct wall, cable winding on the gripper and others. Moreover, it has been underlined a high sensitivity to any uncertainty (component positions, shape deviations and others), thus a visual feedback can be introduced in next version of the system to increase the system reliability. The trilateral system was studied in simulation. The control system was adapted effortlessly and successfully tested in simulation.\\
+The mechanical model of the cable would be considered a possible improvement. It allows predicting the position of the cable in advance. Moreover, a machine learning algorithm based on the cable's mechanical model could perform wiring in (sub-)optimal way. Another improvement would be an updated 3D model of the switchgear. The photogrammetry technique might be used for that. The goodness of the previous wiring can be evaluated, and the next wiring can be clarified based on an updated 3D model of the switchgear. All those improvements would accelerate the wiring procedure and increase the probability of successful wiring.
+
+
+
+\renewcommand{\chaptermark}[1]{\markright{\thechapter \ #1}{}}
+\lhead[\fancyplain{}{\bfseries\thepage}]{\fancyplain{}{\bfseries\rightmark}}
+
+\rhead[\fancyplain{}{\bfseries \leftmark}]{\fancyplain{}{\bfseries\thepage}}
+\bibliography{bib}{}
+\bibliographystyle{plain}
+\addcontentsline{toc}{chapter}{Bibliography}
+\clearpage{\pagestyle{empty}\cleardoublepage}
+\thispagestyle{empty}
+\end{document}
